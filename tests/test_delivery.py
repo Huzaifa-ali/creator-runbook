@@ -109,6 +109,40 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 delivery.subtitle_end(sub)
 
+    def test_policy_review_is_private_and_checks_attribution(self):
+        delivery.plan(self.root, self.key, [{"id": "x", "kind": "Text"}])
+        folder = self.packet("x", post="Would you trust @sample to send it?")
+
+        def issues():
+            return delivery.check(self.root, self.key, self.state()["packets"], require_policy=True)
+
+        self.assertIn("x: missing private release.json policy review", issues())
+        review = dict(checked="2026-12-15", source="https://example.com/rules",
+                      rights="Original text", disclosure="No media", clearance="reviewed",
+                      discovery="Customer support", mentions={})
+        path = folder / "release.json"
+        path.write_text(json.dumps(dict(policy=review)))
+        self.assertIn("x: verify @sample for this platform or credit by name", issues())
+        review["mentions"]["@sample"] = "https://example.com/profile"
+        path.write_text(json.dumps(dict(policy=review)))
+        self.assertEqual(issues(), [])
+        self.assertNotIn("Original text", self.state()["packets"][0]["post"])
+        review.update(source="javascript:bad", checked="not a date", clearance="pending")
+        path.write_text(json.dumps(dict(policy=review)))
+        (folder / "platform.json").write_text('{"platform":"X","kind":"Text","status":"Ready"}')
+        problems = issues()
+        for msg in ("rights still pending", "date of the policy check", "guidance URL"):
+            self.assertTrue(any(msg in x for x in problems))
+
+    def test_public_copy_fields_and_surfaces(self):
+        p = dict(post="In this video, I show you how.\nHook: click the link below",
+                 title="", platform="YouTube", kind="Video", release={"surface": "Shorts"})
+        self.assertEqual(len(list(delivery.public_copy_issues(p))), 3)
+        p.update(platform="Bilibili", post="Which shot would you keep? #Editing")
+        self.assertEqual(list(delivery.public_copy_issues(p)), ["move topic tags to Tags.txt"])
+        p.update(platform="LinkedIn", post="Which shot would you keep? https://example.com/@sample")
+        self.assertEqual(list(delivery.public_copy_issues(p)), [])
+
 
 if __name__ == "__main__":
     unittest.main()

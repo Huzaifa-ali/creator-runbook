@@ -392,21 +392,51 @@ function packetPreview(packet) {
   if (!["Image", "Carousel"].includes(packet.kind)) return "";
   return '<div class="imageproofs">' + packet.files.filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f.name)).map((f) => '<a href="' + esc(f.url) + '" target="_blank" rel="noopener"><img src="' + esc(f.url) + '" alt="' + esc(f.name) + '" loading="lazy"></a>').join("") + '</div>';
 }
+function reviewLink(label, url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:" && !u.username && !u.password)
+      return '<a target="_blank" rel="noopener noreferrer" href="' + esc(u.href) + '">' + esc(label) + '</a>';
+  } catch {}
+  return "";
+}
+function postingNotes(info) {
+  const {policy, surface, ...other} = info;
+  const extra = Object.entries(other).map(([key,val]) =>
+    '<p><strong>' + esc(key.replace(/_/g," ")) + '</strong> ' + esc(val) + '</p>').join("");
+  if (!policy || typeof policy !== "object") return extra;
+  const fields = [["Disclosure", policy.disclosure], ["Rights", policy.rights],
+    ["Mentions", policy.credit], ["Discovery", policy.discovery]];
+  const sources = [reviewLink("Platform guidance", policy.source),
+    ...Object.entries(policy.mentions || {}).map(([name,url]) => reviewLink(name, url))];
+  return '<details class="posting-notes"><summary>Before posting' +
+    (policy.clearance === "pending" ? '<span>Rights pending</span>' : '') +
+    '</summary><small>Private · ' + esc(surface || "Release") + ' · ' + esc(policy.checked) +
+    '</small><dl>' + fields.filter(([,text]) => text).map(([label,text]) =>
+      '<dt>' + label + '</dt><dd>' + esc(text) + '</dd>').join("") +
+    '</dl>' + extra + '<div class="flex">' + sources.filter(Boolean).join("") + '</div></details>';
+}
 function releasePreview(x, index) {
   const preview = packetPreview(x);
+  const post = x.post.trim();
+  const lead = post.split(/\r?\n/)[0];
+  const publicText = lead.length <= 140 && lead !== post
+    ? '<b>' + esc(lead) + '</b>' + esc(post.slice(lead.length)) : esc(post);
   const extras = x.files.filter(f => /\.txt$/i.test(f.name) && !["post.txt","title.txt"].includes(f.name.toLowerCase()) && !(x.tags && f.name === "Tags.txt"));
   return '<section class="panel release-review"><div class="release-media">' +
     (preview || (x.kind === "Video" ? '<p class="muted">Video attachment pending.</p>' : '')) +
     '</div><div class="release-copy"><div class="flex"><strong>' + esc(x.platform + " · " + x.kind) +
-    '</strong>' + status(x.status) + '</div><h2>' + esc(x.title || x.platform) + '</h2>' +
+    '</strong>' + status(x.status) + '</div>' +
+    (x.title ? '<div class="flex post-title"><h2>' + esc(x.title) + '</h2>' +
+      btn("copytitle","Copy title","outline",index) + '</div>' : '') +
     (x.post ? '<div class="flex"><h3>Post copy</h3>' + btn("copy","Copy post","outline",index) +
-      '</div><div class="copy">' + esc(x.post) + '</div>' : '<p class="muted">Post copy pending.</p>') +
+      '</div><div class="copy public-copy">' + publicText + '</div>' : '<p class="muted">Post copy pending.</p>') +
     (x.tags ? '<div class="flex"><h3>Tags</h3>' + btn("copytags","Copy tags","outline",index) +
       '</div><div class="copy tags">' + esc(x.tags) + '</div>' : '') +
     extras.map(f => '<details class="copyfile" data-file="' + esc(f.url) + '"><summary>' +
       esc(f.name.replace(/\.txt$/i,"")) + '</summary><div class="copy" aria-live="polite"></div></details>').join("") +
+    postingNotes(x.release) +
     '<details><summary>Release files</summary>' + fileList(x.files) + '</details>' +
-    Object.entries(x.release).map(([k,val]) => '<p><strong>' + esc(k.replace(/_/g," ")) + '</strong> ' + esc(val) + '</p>').join("") +
     btn("review","Add feedback","soft",x.channel || x.platform) +
     (x.channel ? "" : " " + btn("editstatus","Change status","outline",index)) + '</div></section>';
 }
@@ -707,10 +737,11 @@ document.addEventListener("click", async (e) => {
         ),
       );
     }
-    if (a === "copy" || a === "copytags") {
+    if (["copy","copytags","copytitle"].includes(a)) {
       const packet = p.packets[Number(v)];
-      await navigator.clipboard.writeText(a === "copytags" ? packet.tags : packet.post);
-      flash(a === "copytags" ? "Tags copied" : "Post copied");
+      const field = {copy:"post",copytags:"tags",copytitle:"title"}[a];
+      await navigator.clipboard.writeText(packet[field].trim());
+      flash({post:"Post copied",tags:"Tags copied",title:"Title copied"}[field]);
     }
     if (a === "link") {
       await post("link", { project: current, job: Number(v) });

@@ -1,5 +1,7 @@
 # Choose, package and test a post
 
+First open the [platform review](platform-review.md). The first visible line should make sense to someone who has never heard of the project. Replace a description of how the post was made with the specific decision or consequence. Check the current rules for every destination, including Facebook Reels when applicable.
+
 Start with one decision the audience can make after seeing the work. Name the account, its audience or niche, the proof you have, and the action the creator wants. Treat each account separately, even when two accounts use the same platform. Use the creator's recent comparable posts or supplied analytics when available. Cite the post or export and its observation window. With no history, mark the recommendation **untested**.
 
 ## Choose the destination

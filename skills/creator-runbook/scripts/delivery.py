@@ -1,10 +1,11 @@
 """Plan private release packets, then verify the files actually shown in Studio."""
 import argparse
+from datetime import date
 import json
 from pathlib import Path
 import re
 import subprocess
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 import series
 import studio
@@ -191,7 +192,63 @@ def inspect_packet(root, spec, p):
         yield "video probe failed (check ffprobe and media)"
 
 
-def check(root, project, packets):
+def evidence_url(value):
+    if not isinstance(value, str) or any(c.isspace() for c in value):
+        return False
+    try:
+        link = urlsplit(value)
+        return link.scheme == "https" and bool(link.hostname) and not link.username
+    except ValueError:
+        return False
+
+
+def public_copy_issues(packet, require_policy=False):
+    """Check observable copy mistakes and review records, never certify clearance."""
+    post = packet["post"].strip()
+    title = packet["title"].strip()
+    public = title + "\n" + post
+    platform = packet["platform"].casefold()
+    if re.search(r"(?im)^\s*(?:hook|internal notes?|posting instructions|"
+                 r"upload checklist|target audience|editor notes?|shot list|"
+                 r"release notes?|caption|voiceover)\s*:", public):
+        yield "remove production labels from public copy"
+    if re.match(r"(?i)(in this (?:short|video|post)[, ]|today I(?:'|’)m going to |"
+                r"here(?:'|’)s what I cover|I (?:break down|walk you through) )", post):
+        yield "open with the audience's question or a concrete outcome"
+    if platform == "bilibili" and re.search(r"(?<!\w)#\w", post):
+        yield "move topic tags to Tags.txt"
+    if platform == "youtube" and re.search(r"(?i)click (?:on )?the link (?:below|in the description)", post):
+        if packet["kind"] == "Video" and packet.get("release", {}).get("surface") == "Shorts":
+            yield "Shorts description URLs are not clickable"
+    policy = packet.get("release", {}).get("policy")
+    if policy is None and not require_policy:
+        return
+    if not isinstance(policy, dict):
+        yield "missing private release.json policy review"
+        return
+    try:
+        date.fromisoformat(policy.get("checked"))
+    except (ValueError, TypeError):
+        yield "supply the date of the policy check (YYYY-MM-DD)"
+    if not evidence_url(policy.get("source")):
+        yield "missing platform guidance URL"
+    for key in ("disclosure", "rights", "discovery"):
+        if not isinstance(policy.get(key), str) or not policy[key].strip():
+            yield f"missing policy {key} note"
+    if policy.get("clearance") not in ("pending", "reviewed"):
+        yield "record clearance as pending or reviewed"
+    elif policy["clearance"] == "pending" and packet["status"] in ("Ready", "Published"):
+        yield "rights still pending for this status"
+    mentions = policy.get("mentions", {})
+    # Strip URLs so profile paths and e-mail addresses are not treated as tags.
+    plain = re.sub(r"https?://\S+", "", public)
+    for handle in sorted(set(re.findall(r"(?<![\w@])@[\w.-]+", plain))):
+        handle = handle.rstrip(".-")
+        if not isinstance(mentions, dict) or not evidence_url(mentions.get(handle)):
+            yield f"verify {handle} for this platform or credit by name"
+
+
+def check(root, project, packets, require_policy=False):
     path = saved(root, project)
     if not path.exists():
         return ["Missing plan. Run plan first."]
@@ -205,6 +262,7 @@ def check(root, project, packets):
             problems.append(f"{key}: missing packet")
             continue
         problems += [f"{key}: {issue}" for issue in inspect_packet(root, spec, p)]
+        problems += [f"{key}: {issue}" for issue in public_copy_issues(p, require_policy)]
         body = re.sub(r"(?<!\w)[@#]\S+|https?://\S+", "", p["post"])
         body = " ".join(body.casefold().split())
         if body:
@@ -222,6 +280,7 @@ def main():
     parser.add_argument("action", choices=("plan", "check"))
     parser.add_argument("project")
     parser.add_argument("--only", nargs="+", help="Explicit destinations for a NEW plan")
+    parser.add_argument("--policy", action="store_true", help="Require dated platform reviews for every packet")
     args = parser.parse_args()
     root = args.desk.resolve()
     try:
@@ -232,8 +291,12 @@ def main():
             parser.error("check always uses the saved project plan")
         with closing(channels.connect(root)) as db:
             packets = studio.snapshot(db, root, args.project)["project"]["packets"]
-        issues = check(root, args.project, packets)
+        issues = check(root, args.project, packets, require_policy=args.policy)
         print("\n".join(issues) or "Packet checks passed. Review playback and copy before posting.")
+        for p in packets:
+            review = p["release"].get("policy")
+            if isinstance(review, dict) and review.get("clearance") == "pending":
+                print(f"{p['id']}: rights pending. Keep this draft private.")
         return int(bool(issues))
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

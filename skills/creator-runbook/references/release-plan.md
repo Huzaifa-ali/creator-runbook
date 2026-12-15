@@ -41,6 +41,8 @@ For a short, choose a vertical YouTube Short by setting the YouTube aspect to 9:
 
 ## Check what the creator will receive
 
+For new or revised copy, use the [per-platform review](platform-review.md) and run `python scripts/delivery.py check PROJECT --policy`. Keep the dated evidence in the private desk. Open **Before posting** in Studio, then verify the title, post and tags copy independently without any of those notes.
+
 Create release/ID/platform.json with platform, kind and status (usually "In review"), post.txt and any required title.txt. Include one MP4 or WebM, Cover.jpg and Captions.srt per video unless configured otherwise. Use Alt text.txt for images or ordered carousel descriptions. Documents need a PDF. For variants use separate packets. Use release.json for private posting notes.
 
 Run check after packaging. It reads the same Studio packets as the dashboard. Missing or held drafts, identical bodies across platforms, absent required files and video stream or aspect mismatches return a nonzero exit code. Install or locate ffprobe for video checks. A green check cannot establish rights, caption quality, playback, safe framing or creative merit. Apply the [edit pass](story-pass.md), open each packet, check local links and verify any claimed offers. Report blockers per outlet, provide the ready drafts and leave everything private.

@@ -11,6 +11,8 @@ license: MIT
 
 # Creator Runbook
 
+**Before writing a post or changing public copy**, follow the [platform policy and hook review](references/platform-review.md) for each destination. Recheck the current rules for that surface and topic. Lead with a concrete question, decision or consequence the viewer cares about. Keep the production process, targeting, posting instructions and checks private. Credit actual sources, verify every tagged account on that platform and retain required disclosures. Run `python scripts/delivery.py check PROJECT --policy` for planned releases with new copy. Resolve or report outstanding rights and upload steps. A file check cannot clear a post.
+
 **Start here.** Read the [one-story edit pass](references/story-pass.md) before scripting. Pick a specific question, show the proof and remove any beat that does the same job twice. Apply the last relevant feedback to a visible edit. Check the exported result with sound and muted.
 
 **A complete release includes the creator's destinations.** For an open video production or full release, follow [the release plan](references/release-plan.md). Run `python scripts/delivery.py plan PROJECT` before cutting. With no saved preferences this prepares YouTube, Instagram, TikTok, Facebook, LinkedIn, X and Bilibili. Make the actual native drafts and media. Run `python scripts/delivery.py check PROJECT` before handoff and report any gaps. A specific outlet, single queue job, revision of one cut, planning request or script-only task stays in scope. An existing full release keeps its saved plan. Never publish or schedule from this default.

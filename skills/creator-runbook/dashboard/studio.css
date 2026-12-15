@@ -866,6 +866,22 @@ details summary {
 .release-review .assetpreview video { max-height: 65vh; }
 .release-copy h2 { margin: 14px 0; overflow-wrap: anywhere; }
 .release-copy .copy { margin: 8px 0; }
+.release-copy .post-title h2 { flex: 1 1 16rem; font-size: 1.23rem; line-height: 1.27; }
+.release-copy .public-copy { overflow-wrap: anywhere; }
+.release-copy .public-copy b { color: var(--ink); font-weight: 650; }
+.release-copy .post-title button { white-space: nowrap; }
+.posting-notes { background: #f6f5fb; border-radius: 10px; padding: 0 14px; margin: 14px 0 6px; overflow-wrap: anywhere; }
+.posting-notes summary { padding: 12px 0; font-weight: 600; }
+.posting-notes summary span { display: inline-block; background: #ffebc5; color: #774400; border-radius: 14px; padding: 2px 9px; margin-inline-start: 10px; font-size: .8rem; }
+.posting-notes small { color: var(--muted); }
+.posting-notes dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: .92rem; }
+.posting-notes dt { font-weight: 600; }
+.posting-notes dd { margin: 0; }
+.posting-notes .flex { padding-bottom: 14px; }
+@media (max-width: 520px) {
+  .posting-notes dl { display: block; }
+  .posting-notes dd { margin-bottom: 9px; }
+}
 .release-media .imageproofs { flex-direction: column; }
 .release-media .imageproofs img { max-width: 100%; max-height: 52vh; }
 .cut-list { padding: 3px 18px; }
