@@ -11,6 +11,10 @@ license: MIT
 
 # Creator Runbook
 
+**Start here.** Read the [one-story edit pass](references/story-pass.md) before scripting. Pick a specific question, show the proof and remove any beat that does the same job twice. Apply the last relevant feedback to a visible edit. Check the exported result with sound and muted.
+
+**A complete release includes the creator's destinations.** For an open video production or full release, follow [the release plan](references/release-plan.md). Run `python scripts/delivery.py plan PROJECT` before cutting. With no saved preferences this prepares YouTube, Instagram, TikTok, Facebook, LinkedIn, X and Bilibili. Make the actual native drafts and media. Run `python scripts/delivery.py check PROJECT` before handoff and report any gaps. A specific outlet, single queue job, revision of one cut, planning request or script-only task stays in scope. An existing full release keeps its saved plan. Never publish or schedule from this default.
+
 For a reaction about an animated scene, let the audience see the action before interpreting it. Hold the original movement and sound through the payoff. Replay a specific detail that changes the reading. Add a second creator only when the comparison answers the question. Follow the creator's saved pacing, framing and wardrobe preferences when selecting every excerpt, panel and cover.
 
 For a dashboard delivery, open **Platforms** with the final packet selected. Check the actual media and post for each commissioned destination, including alternate cuts, localized captions, stills and thread replies. Register other delivered cuts in the project and use the [studio handoff](references/studio.md) for links between skills.

@@ -196,12 +196,15 @@ def packet(root, folder, key, platform, kind, status, title="", channel=""):
         status=status,
         title=read_copy(root, folder / "title.txt").strip() or title,
         post=read_copy(root, folder / "post.txt"),
+        tags=read_copy(root, folder / "Tags.txt").strip(),
         files=assets,
         release=object_at(inside(root, folder / "release.json")),
     )
 
 
 def snapshot(db, root, project=None):
+    import delivery
+
     projects = [
         dict(r) for r in db.execute("SELECT * FROM projects ORDER BY rowid DESC")
     ]
@@ -281,6 +284,7 @@ def snapshot(db, root, project=None):
     base["project"] = dict(
         **item,
         packets=packs,
+        coverage=delivery.coverage(root, item["id"], packs),
         tree=tree,
         reviews=reviews(db, item["id"]),
         directory=str(folder),

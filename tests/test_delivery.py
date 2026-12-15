@@ -1,0 +1,114 @@
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "skills/creator-runbook/scripts"
+sys.path.insert(0, str(SCRIPTS))
+import channels
+import delivery
+import studio
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.db = channels.connect(self.root)
+        self.addCleanup(self.db.close)
+        self.key = studio.create(self.db, self.root, "sample", "Sample")
+        self.project = studio.project_dir(self.root, self.key)
+
+    def state(self):
+        return studio.snapshot(self.db, self.root, self.key)["project"]
+
+    def check(self):
+        return delivery.check(self.root, self.key, self.state()["packets"])
+
+    def packet(self, key, kind="Text", post="A useful takeaway", status="In review"):
+        folder = self.project / "release" / key
+        folder.mkdir()
+        (folder / "platform.json").write_text(json.dumps(
+            dict(platform=key, kind=kind, status=status, title="How it works")))
+        (folder / "post.txt").write_text(post)
+        return folder
+
+    def test_default_plan_is_private_and_frozen(self):
+        self.assertIsNone(self.state()["coverage"])
+        self.assertEqual(len(delivery.plan(self.root, self.key)), 7)
+        self.packet("linkedin")
+        self.assertEqual(self.state()["coverage"]["drafted"], 1)
+        self.assertEqual(len(self.check()), 6)
+        (self.root / "destinations.json").write_text('["x"]')
+        self.assertEqual(len(delivery.plan(self.root, self.key)), 7)
+        with self.assertRaises(ValueError):
+            delivery.plan(self.root, self.key, ["tiktok"])
+        self.assertFalse(self.db.execute("SELECT * FROM jobs").fetchall())
+
+    def test_series_overrides_desk_and_explicit_scope_wins(self):
+        (self.root / "destinations.json").write_text('["x"]')
+        (self.project / "brief/format.json").write_text(
+            '{"overrides":{"destinations":["linkedin"]}}')
+        self.assertEqual(delivery.plan(self.root, self.key)[0]["id"], "linkedin")
+        studio.create(self.db, self.root, "desk", "Desk")
+        self.assertEqual(delivery.plan(self.root, "desk")[0]["id"], "x")
+        studio.create(self.db, self.root, "one", "One")
+        self.assertEqual(delivery.plan(self.root, "one", ["youtube"])[0]["id"], "youtube")
+
+    def test_broken_plan_keeps_dashboard_available(self):
+        delivery.saved(self.root, self.key).write_text('["../bad"]')
+        self.assertIn("error", self.state()["coverage"])
+        for bad in ([], ["x", "x"], [{"id": "x", "kind": "Bad"}],
+                    [{"id": "youtube", "aspect": "0:0"}]):
+            with self.assertRaises(ValueError):
+                delivery.normalize(bad)
+
+    def test_same_copy_with_different_tags_and_holds(self):
+        delivery.plan(self.root, self.key, ["linkedin", {"id": "x", "kind": "Text"}])
+        self.packet("linkedin", post="A question #one")
+        self.packet("x", post="A question #two", status="On hold")
+        self.assertIn("x: same copy as linkedin", self.check())
+        self.assertIn("x: on hold", self.check())
+        self.assertEqual(self.state()["coverage"]["missing"], ["x"])
+
+    def test_english_bilibili_has_separate_tags_and_matching_cut(self):
+        delivery.plan(self.root, self.key, [{"id": "bilibili", "language": "English"}])
+        folder = self.packet("bilibili", "Video")
+        self.assertIn("bilibili: missing Tags.txt", self.check())
+        self.assertIn("bilibili: missing Captions.srt", self.check())
+        (folder / "Tags.txt").write_text("Editing, Tutorial")
+        (folder / "Cover.jpg").write_bytes(b"jpg")
+        (folder / "Video.mp4").write_bytes(b"mp4")
+        (folder / "Captions.srt").write_text("1\n00:00:00,000 --> 00:00:02,300\nLook")
+        p = self.state()["packets"][0]
+        self.assertEqual(p["tags"], "Editing, Tutorial")
+        self.assertNotIn("Editing", p["post"])
+        v = dict(codec_type="video", width=1080, height=1920, duration="1")
+        with patch.object(delivery, "probe", return_value=[v]):
+            self.assertEqual(len(self.check()), 3)
+            self.assertIn("bilibili: Captions.srt extends past the cut", self.check())
+            self.assertIn("bilibili: missing audio stream", self.check())
+            self.assertIn("bilibili: 1080x1920 expected 16:9", self.check())
+        v.update(duration="3", side_data_list=[{"rotation": -90}])
+        with patch.object(delivery, "probe", return_value=[v, {"codec_type": "audio"}]):
+            self.assertEqual(self.check(), [])
+
+    def test_caption_and_image_failures(self):
+        delivery.plan(self.root, self.key, ["x"])
+        folder = self.packet("x", "Image")
+        self.assertEqual(len(self.check()), 2)
+        (folder / "Alt text.txt").write_text("The switch is on.")
+        (folder / "Switch.jpg").write_bytes(b"image")
+        self.assertEqual(self.check(), [])
+        sub = folder / "Captions.srt"
+        for cue in ("", "1\n00:00:01,000 --> 00:00:00,000\nWord", "bad --> time\nWord"):
+            sub.write_text(cue)
+            with self.assertRaises(ValueError):
+                delivery.subtitle_end(sub)
+
+
+if __name__ == "__main__":
+    unittest.main()

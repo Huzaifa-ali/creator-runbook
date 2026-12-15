@@ -6,7 +6,9 @@ For a source-led short, put the actual post or document on screen and move the c
 
 ## Browse the content library
 
-Each row is a project. Read across to see what goes on YouTube, TikTok, Instagram, Bilibili, X and LinkedIn. Select a project name to open its master. Select a platform entry to see the cut, slides or text prepared for that audience.
+Each row is a project. Select a project name to open its master, or a platform entry to see the cut, slides or text prepared for that audience.
+
+**One story, different releases.** A full production starts with [an edit pass](skills/creator-runbook/references/story-pass.md) and a [saved destination list](skills/creator-runbook/references/release-plan.md). The starter set covers YouTube, Instagram, TikTok, Facebook, LinkedIn, X and Bilibili. A creator can change that list or request one outlet. The dashboard shows which drafts still need copy. The agent checks the actual files for missing media, wrong framing, subtitle timing and repeated copy. Posting stays with the creator.
 
 ![Content library showing seven projects by platform. Making Yarmuk has a ready Instagram carousel, a ready LinkedIn text post and a Bilibili video on hold.](docs/images/content-library.png)
 

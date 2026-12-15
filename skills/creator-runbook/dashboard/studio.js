@@ -221,8 +221,15 @@ function render() {
       queue();
   if (view === "Platforms") {
     const options = [...new Set(p.packets.map((v) => v.kind))];
+    const plan = p.coverage;
+    const progress = !plan ? "" : plan.error
+      ? '<p role="alert">Check destinations.json · ' + esc(plan.error) + '</p>'
+      : '<p class="muted" role="status"><strong>' + plan.drafted + ' of ' + plan.total +
+        '</strong> planned drafts with copy' +
+        (plan.missing.length ? ' · Missing copy or on hold · ' + esc(plan.missing.join(", ")) :
+          ' · Check the attachments and play each cut before posting.') + '</p>';
     home.innerHTML =
-      heading +
+      heading + progress +
       '<div class="flex"><span class="muted">' +
       esc(p.title) +
       '</span><select id="filter" class="filter" aria-label="Filter by format"><option value="">All formats</option>' +
@@ -387,13 +394,15 @@ function packetPreview(packet) {
 }
 function releasePreview(x, index) {
   const preview = packetPreview(x);
-  const extras = x.files.filter(f => /\.txt$/i.test(f.name) && !["post.txt","title.txt"].includes(f.name.toLowerCase()));
+  const extras = x.files.filter(f => /\.txt$/i.test(f.name) && !["post.txt","title.txt"].includes(f.name.toLowerCase()) && !(x.tags && f.name === "Tags.txt"));
   return '<section class="panel release-review"><div class="release-media">' +
     (preview || (x.kind === "Video" ? '<p class="muted">Video attachment pending.</p>' : '')) +
     '</div><div class="release-copy"><div class="flex"><strong>' + esc(x.platform + " · " + x.kind) +
     '</strong>' + status(x.status) + '</div><h2>' + esc(x.title || x.platform) + '</h2>' +
     (x.post ? '<div class="flex"><h3>Post copy</h3>' + btn("copy","Copy post","outline",index) +
       '</div><div class="copy">' + esc(x.post) + '</div>' : '<p class="muted">Post copy pending.</p>') +
+    (x.tags ? '<div class="flex"><h3>Tags</h3>' + btn("copytags","Copy tags","outline",index) +
+      '</div><div class="copy tags">' + esc(x.tags) + '</div>' : '') +
     extras.map(f => '<details class="copyfile" data-file="' + esc(f.url) + '"><summary>' +
       esc(f.name.replace(/\.txt$/i,"")) + '</summary><div class="copy" aria-live="polite"></div></details>').join("") +
     '<details><summary>Release files</summary>' + fileList(x.files) + '</details>' +
@@ -427,7 +436,7 @@ async function showLibrary(target) {
       return (await result.json()).project;
     }));
     if (!target.isConnected) return;
-    const platforms = [...new Set(["YouTube","TikTok","Instagram","Bilibili","X","LinkedIn", ...projects.flatMap(p => p.packets.map(k => k.platform))])];
+    const platforms = [...new Set(["YouTube","TikTok","Instagram","Facebook","Bilibili","X","LinkedIn", ...projects.flatMap(p => p.packets.map(k => k.platform))])];
     const rows = projects.map(p => {
       const project = '<button class="libproject" data-act="project" data-val="' + esc(p.id) + '">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '') + '<strong>' + esc(p.title) + '</strong></button>';
       const cells = platforms.map(platform => {
@@ -698,9 +707,10 @@ document.addEventListener("click", async (e) => {
         ),
       );
     }
-    if (a === "copy") {
-      await navigator.clipboard.writeText(p.packets[Number(v)].post);
-      flash("Post copy copied");
+    if (a === "copy" || a === "copytags") {
+      const packet = p.packets[Number(v)];
+      await navigator.clipboard.writeText(a === "copytags" ? packet.tags : packet.post);
+      flash(a === "copytags" ? "Tags copied" : "Post copied");
     }
     if (a === "link") {
       await post("link", { project: current, job: Number(v) });

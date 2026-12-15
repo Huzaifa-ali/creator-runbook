@@ -1,0 +1,243 @@
+"""Plan private release packets, then verify the files actually shown in Studio."""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+from urllib.parse import unquote
+
+import series
+import studio
+
+PRESETS = {
+    "youtube": ("YouTube", "Video", "16:9"),
+    "instagram": ("Instagram", "Video", "9:16"),
+    "tiktok": ("TikTok", "Video", "9:16"),
+    "facebook": ("Facebook", "Video", "9:16"),
+    "linkedin": ("LinkedIn", "Text", ""),
+    "x": ("X", "Image", ""),
+    "bilibili": ("Bilibili", "Video", "16:9"),
+}
+IMAGES = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def normalize(entries):
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("Expected a nonempty destinations list")
+    result = {}
+    for entry in entries:
+        item = {"id": entry} if isinstance(entry, str) else entry
+        if not isinstance(item, dict):
+            raise ValueError("Use destination names or objects")
+        key = studio.check_id(item.get("id"))
+        if key in result:
+            raise ValueError(f"Duplicate packet ID {key}")
+        platform = studio.field(item.get("platform", key), 80)
+        name, kind, aspect = PRESETS.get(platform.lower(), (platform, None, ""))
+        kind = item.get("kind", kind)
+        if kind not in studio.KINDS:
+            raise ValueError(f"Choose a valid kind for {key}")
+        spec = dict(id=key, platform=name, kind=kind)
+        if "language" in item:
+            spec["language"] = studio.field(item["language"], 60)
+        if kind == "Video":
+            spec.update(aspect=aspect, audio=True, cover=True,
+                        captions="Captions.srt",
+                        title=name in ("YouTube", "Bilibili"), tags=name == "Bilibili")
+        if kind in ("Image", "Carousel"):
+            spec.update(alt=True)
+        for field, value in item.items():
+            if field in ("platform", "kind", "id", "language"):
+                continue
+            if field not in spec or type(value) is not type(spec[field]):
+                raise ValueError(f"Invalid {field} for {key}")
+            spec[field] = value
+        if kind == "Video":
+            if spec["aspect"] and not re.fullmatch(r"[1-9]\d*:[1-9]\d*", spec["aspect"]):
+                raise ValueError(f"Invalid aspect for {key}")
+            if spec["captions"] and not re.fullmatch(r"[\w .-]+\.srt", spec["captions"]):
+                raise ValueError(f"Invalid captions filename for {key}")
+        result[key] = spec
+    return list(result.values())
+
+
+def saved(root, project):
+    return studio.inside(root, studio.project_dir(root, project) / "brief" / "destinations.json")
+
+
+def read_plan(path):
+    return normalize(json.loads(path.read_text(encoding="utf-8-sig")))
+
+
+def plan(root, project, only=None):
+    path = saved(root, project)
+    if not path.parent.is_dir():
+        raise ValueError("Create the studio project before planning")
+    if path.exists():
+        if only:
+            raise ValueError("Plan exists. Edit brief/destinations.json explicitly to change scope.")
+        return read_plan(path)
+    items = only or series.resolve(root, project)["format"].get("destinations")
+    if items is None:
+        desk = studio.inside(root, root / "destinations.json")
+        items = read_plan(desk) if desk.exists() else list(PRESETS)
+    specs = normalize(items)
+    with path.open("x", encoding="utf-8") as output:
+        json.dump(specs, output, ensure_ascii=False, indent=2)
+        output.write("\n")
+    return specs
+
+
+def coverage(root, project, packets):
+    """Cheap dashboard summary. Never probe media in a web request."""
+    try:
+        path = saved(root, project)
+        if not path.is_file():
+            return None
+        specs = read_plan(path)
+    except (ValueError, OSError) as exc:
+        return {"error": str(exc)}
+    present = {p["id"] for p in packets if p["post"].strip() and p["status"] != "On hold"}
+    missing = [s["id"] for s in specs if s["id"] not in present]
+    return dict(total=len(specs), drafted=len(specs)-len(missing), missing=missing)
+
+
+def probe(path):
+    raw = subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)],
+        timeout=30, stderr=subprocess.PIPE)
+    return json.loads(raw)["streams"]
+
+
+def subtitle_end(path):
+    """Reject broken, empty or backwards cues, including a stale longer cut."""
+    text = path.read_text(encoding="utf-8-sig").strip()
+    stamp = r"(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})"
+    last = 0
+    for cue in re.split(r"\n[ \t]*\n+", text):
+        lines = cue.splitlines()
+        if lines and lines[0].strip().isdigit():
+            lines.pop(0)
+        if len(lines) < 2 or not "".join(lines[1:]).strip():
+            raise ValueError("empty cue")
+        match = re.fullmatch(stamp + r"\s+-->\s+" + stamp, lines[0].strip())
+        if not match:
+            raise ValueError("invalid timestamp")
+        values = list(map(int, match.groups()))
+        start, end = [sum(x * unit for x, unit in zip(values[i:i+4], (3600, 60, 1, .001)))
+                      for i in (0, 4)]
+        if end <= start or start < last - .05:
+            raise ValueError("overlapping or backwards cue")
+        last = end
+    return last
+
+
+def inspect_packet(root, spec, p):
+    if p["platform"].casefold() != spec["platform"].casefold() or p["kind"] != spec["kind"]:
+        yield f"expected {spec['platform']} {spec['kind']}"
+    if p["status"] == "On hold":
+        yield "on hold"
+    if not p["post"].strip():
+        yield "missing post.txt"
+    if spec.get("title") and not p["title"].strip():
+        yield "missing title"
+    assets = {a["name"].lower(): studio.inside(root, root / unquote(a["url"][7:]))
+              for a in p["files"] if a["bytes"]}
+    for field, name in (("alt", "Alt text.txt"), ("tags", "Tags.txt")):
+        path = assets.get(name.lower())
+        if spec.get(field) and (not path or not path.read_text(encoding="utf-8-sig").strip()):
+            yield f"missing {name}"
+    images = [x for x in assets.values() if x.suffix.lower() in IMAGES]
+    kind = spec["kind"]
+    if kind in ("Image", "Carousel") and len(images) < (2 if kind == "Carousel" else 1):
+        yield "missing image(s)"
+    if kind == "Document" and not any(n.endswith(".pdf") for n in assets):
+        yield "missing PDF"
+    if kind != "Video":
+        return
+    if spec["cover"] and not any(x.stem.lower() == "cover" for x in images):
+        yield "missing Cover image"
+    captions = spec["captions"]
+    last = None
+    if captions:
+        sub = assets.get(captions.lower())
+        if not sub:
+            yield f"missing {captions}"
+        else:
+            try:
+                last = subtitle_end(sub)
+            except ValueError as exc:
+                yield f"invalid {captions} ({exc})"
+    videos = [x for x in assets.values() if x.suffix.lower() in (".mp4", ".webm")]
+    if len(videos) != 1:
+        yield "supply one playable video per packet"
+        return
+    try:
+        streams = probe(videos[0])
+        video = next(x for x in streams if x.get("codec_type") == "video"
+                     and not x.get("disposition", {}).get("attached_pic"))
+        width, height = video["width"], video["height"]
+        if last and video.get("duration") and last > float(video["duration"]) + .25:
+            yield f"{captions} extends past the cut"
+        if any(int(d.get("rotation", 0)) % 180 for d in video.get("side_data_list", [])):
+            width, height = height, width
+        if spec["aspect"]:
+            w, h = map(int, spec["aspect"].split(":"))
+            if abs(width*h - height*w) > .01*height*w:
+                yield f"{width}x{height} expected {spec['aspect']}"
+        if spec["audio"] and not any(s.get("codec_type") == "audio" for s in streams):
+            yield "missing audio stream"
+    except (StopIteration, ValueError, KeyError, OSError, subprocess.SubprocessError):
+        yield "video probe failed (check ffprobe and media)"
+
+
+def check(root, project, packets):
+    path = saved(root, project)
+    if not path.exists():
+        return ["Missing plan. Run plan first."]
+    by_id = {p["id"]: p for p in packets}
+    copy = {}
+    problems = []
+    for spec in read_plan(path):
+        key = spec["id"]
+        p = by_id.get(key)
+        if not p:
+            problems.append(f"{key}: missing packet")
+            continue
+        problems += [f"{key}: {issue}" for issue in inspect_packet(root, spec, p)]
+        body = re.sub(r"(?<!\w)[@#]\S+|https?://\S+", "", p["post"])
+        body = " ".join(body.casefold().split())
+        if body:
+            other = copy.setdefault(body, spec)
+            if other["platform"] != spec["platform"]:
+                problems.append(f"{key}: same copy as {other['id']}")
+    return problems
+
+
+def main():
+    import channels
+    from contextlib import closing
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--desk", type=Path, default=Path.home() / ".creator-runbook")
+    parser.add_argument("action", choices=("plan", "check"))
+    parser.add_argument("project")
+    parser.add_argument("--only", nargs="+", help="Explicit destinations for a NEW plan")
+    args = parser.parse_args()
+    root = args.desk.resolve()
+    try:
+        if args.action == "plan":
+            print(json.dumps(plan(root, args.project, args.only), indent=2))
+            return 0
+        if args.only:
+            parser.error("check always uses the saved project plan")
+        with closing(channels.connect(root)) as db:
+            packets = studio.snapshot(db, root, args.project)["project"]["packets"]
+        issues = check(root, args.project, packets)
+        print("\n".join(issues) or "Packet checks passed. Review playback and copy before posting.")
+        return int(bool(issues))
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
