@@ -204,6 +204,7 @@ def writing_packet(job, root):
         contract += "\n\n" + (SKILL / "references/reaction-short.md").read_text(encoding="utf-8")
     return {
         "creator_format": series.resolve(root, job.get("project"), job["channel"].get("creator_format")),
+        "edit_review": (SKILL / "references/story-pass.md").read_text(encoding="utf-8"),
         "directions": contract,
         "script_desk": skill,
         "publishing": posting,

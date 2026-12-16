@@ -37,6 +37,30 @@ class StudioTests(unittest.TestCase):
         with urlopen(req) as response:
             return json.load(response)
 
+    def test_saved_hook_preserves_credit_and_refuses_stale_or_published_edits(self):
+        self.post("projects", {"title": "Test"})
+        self.post("packet", dict(project="test", platform="X", kind="Text", status="Draft"))
+        folder = self.root / "projects/test/release/x"
+        body = b"\r\n\r\nBody\r\nCredits\r\n"
+        (folder / "post.txt").write_bytes(b"\xef\xbb\xbfFirst?" + body)
+        pair = dict(field="hook", lead="A", note="Compare these.",
+                    A=dict(text="First?"), B=dict(text="Second?"))
+        (folder / "release.json").write_text(json.dumps(dict(variants=pair)))
+        data = dict(project="test", id="x", choice="B", expected=pair)
+        self.post("variant", data)
+        self.assertEqual((folder / "post.txt").read_bytes(), b"\xef\xbb\xbfSecond?" + body)
+        with urlopen(self.url + "/api/state?project=test") as res:
+            packet = json.load(res)["project"]["packets"][0]
+        self.assertEqual(packet["release"]["variants"]["lead"], "B")
+        for invalid in (dict(id="../test"), dict(choice="other"), dict(choice="A")):
+            with self.assertRaises(HTTPError) as ctx:
+                self.post("variant", {**data, **invalid})
+            self.assertEqual(ctx.exception.code, 400)
+        self.post("status", dict(project="test", id="x", status="Published"))
+        with self.assertRaises(HTTPError):
+            self.post("variant", dict(data, choice="A", expected=packet["release"]["variants"]))
+        self.assertEqual((folder / "post.txt").read_bytes(), b"\xef\xbb\xbfSecond?" + body)
+
     def test_project_feedback_reaches_only_linked_claims(self):
         self.post("projects", {"title": "Night train"})
         self.post("projects", {"title": "Booklet"})

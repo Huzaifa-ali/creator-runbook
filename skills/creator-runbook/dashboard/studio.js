@@ -124,7 +124,7 @@ function render() {
     visiblePackets.find(x => x.platform.toLowerCase() === "youtube") || visiblePackets[0];
   const url = new URL(location.href);
   url.hash = view;
-  if (view === "Platforms" && selected) {
+  if ((view === "Platforms" || view === "Overview") && selected) {
     packetId = selected.id;
     url.searchParams.set("packet", packetId);
   } else url.searchParams.delete("packet");
@@ -196,6 +196,7 @@ function render() {
     home.innerHTML =
       heading +
       hero(p) +
+      compareOverview(p, selected) +
       section(
         "Production pipeline",
         btn("nav", "View pipeline →", "textbtn", "Pipeline"),
@@ -221,8 +222,15 @@ function render() {
       queue();
   if (view === "Platforms") {
     const options = [...new Set(p.packets.map((v) => v.kind))];
+    const plan = p.coverage;
+    const progress = !plan ? "" : plan.error
+      ? '<p role="alert">Check destinations.json · ' + esc(plan.error) + '</p>'
+      : '<p class="muted" role="status"><strong>' + plan.drafted + ' of ' + plan.total +
+        '</strong> planned drafts with copy' +
+        (plan.missing.length ? ' · Missing copy or on hold · ' + esc(plan.missing.join(", ")) :
+          ' · Check the attachments and play each cut before posting.') + '</p>';
     home.innerHTML =
-      heading +
+      heading + progress +
       '<div class="flex"><span class="muted">' +
       esc(p.title) +
       '</span><select id="filter" class="filter" aria-label="Filter by format"><option value="">All formats</option>' +
@@ -385,19 +393,108 @@ function packetPreview(packet) {
   if (!["Image", "Carousel"].includes(packet.kind)) return "";
   return '<div class="imageproofs">' + packet.files.filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f.name)).map((f) => '<a href="' + esc(f.url) + '" target="_blank" rel="noopener"><img src="' + esc(f.url) + '" alt="' + esc(f.name) + '" loading="lazy"></a>').join("") + '</div>';
 }
+function reviewLink(label, url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:" && !u.username && !u.password)
+      return '<a target="_blank" rel="noopener noreferrer" href="' + esc(u.href) + '">' + esc(label) + '</a>';
+  } catch {}
+  return "";
+}
+function postingNotes(info) {
+  const {policy, surface, variants, ...other} = info;
+  const extra = Object.entries(other).map(([key,val]) =>
+    '<p><strong>' + esc(key.replace(/_/g," ")) + '</strong> ' + esc(val) + '</p>').join("");
+  if (!policy || typeof policy !== "object") return extra;
+  const fields = [["Disclosure", policy.disclosure], ["Rights", policy.rights],
+    ["Mentions", policy.credit], ["Discovery", policy.discovery]];
+  const sources = [reviewLink("Platform guidance", policy.source),
+    ...Object.entries(policy.mentions || {}).map(([name,url]) => reviewLink(name, url))];
+  return '<details class="posting-notes"><summary>Before posting' +
+    (policy.clearance === "pending" ? '<span>Rights pending</span>' : '') +
+    '</summary><small>Private · ' + esc(surface || "Release") + ' · ' + esc(policy.checked) +
+    '</small><dl>' + fields.filter(([,text]) => text).map(([label,text]) =>
+      '<dt>' + label + '</dt><dd>' + esc(text) + '</dd>').join("") +
+    '</dl>' + extra + '<div class="flex">' + sources.filter(Boolean).join("") + '</div></details>';
+}
+function variantCopy(packet, key) {
+  const pair = packet.release.variants;
+  const text = pair[key].text.trim();
+  if (pair.field === "title") return text;
+  return packet.post.trim().replace(/^[^\r\n]*/, () => text);
+}
+function compareOverview(project, packet) {
+  if (!packet) return "";
+  const packets = project.packets;
+  const count = packets.filter(x => x.release.variants?.A && x.release.variants?.B).length;
+  const index = packets.indexOf(packet);
+  const tabs = packets.map((x,i) => {
+    const label = x.platform + (packets.some(y => y !== x && y.platform === x.platform) ? " · " + x.id : "");
+    const lead = x.release.variants?.lead;
+    return '<button class="release-choice" data-act="compare" data-val="' + i +
+      '" aria-pressed="' + (i === index) + '">' + esc(label) +
+      (lead ? '<b>' + esc(lead) + '</b>' : '') + '</button>';
+  }).join("");
+  return section("A/B choices", btn("openpacket","Open release →","textbtn",index)) +
+    '<section class="panel ab-overview"><div class="ab-tabs" aria-label="Compare by platform">' +
+    tabs + '</div>' + variantPanel(packet, index) +
+    '<div class="ab-footer"><span>' + count + ' of ' + packets.length + ' releases with options</span>' +
+    (packet.release.policy?.clearance === "pending" ? '<strong>Rights pending</strong>' : '') +
+    '<span>Changes stay in this local release.</span></div></section>';
+}
+function variantPanel(packet, index) {
+  const pair = packet.release.variants;
+  if (!pair) return '<div class="ab-empty"><span>No A/B choices yet for ' + esc(packet.platform) +
+    '.</span>' + btn("abbrief","Copy brief for agent","soft",index) + '</div>';
+  if (!["A","B"].every(key => typeof pair[key]?.text === "string" && pair[key].text.trim()))
+    return '<p class="muted">A/B options incomplete. Check release.json.</p>';
+  const title = pair.field === "title";
+  const editable = state.canSelectVariants && !packet.channel && packet.status !== "Published";
+  const cards = ["A","B"].map(key => {
+    const v = pair[key];
+    const img = packet.files.find(f => f.relative === v.image && /\.(png|jpe?g|webp)$/i.test(f.name));
+    const src = img ? esc(img.url) : "";
+    const frame = Number.isFinite(v.frame) ? btn("abframe","Frame " + v.frame + "s","outline",index+"-"+key) : "";
+    const active = pair.lead === key;
+    return '<article class="ab-option' + (active ? ' ab-active' : '') + '"><div class="ab-label">' + key +
+      (active ? '<span>Selected</span>' : '') + '</div>' +
+      (src ? '<a class="ab-image" href="' + src + '" target="_blank" rel="noopener"><img src="' +
+        src + '" alt="' + esc(v.alt || key + " cover") + '"></a>' : '') +
+      '<p>' + esc(v.text) + '</p><div class="ab-tools">' +
+      (editable && !active ? btn("abselect","Use " + key,"primary",index+"-"+key) : "") +
+      btn("abcopy", (title ? "Copy title " : "Copy post ") + key,"soft",index+"-"+key) +
+      (src ? '<a href="' + src + '" download="' + esc(img.name) + '">Save cover ' + key + '</a>' : '') +
+      frame + '</div></article>';
+  }).join("");
+  return '<section class="ab-panel"><h3>' + (title ? 'Covers and titles' :
+    packet.kind === "Video" ? 'Covers and opening lines' : 'Opening lines') +
+    ' · ' + esc(packet.platform) + '</h3><div class="ab-options">' + cards +
+    '</div><p class="muted"><strong>Suggested ' + esc(pair.suggested || pair.lead) + '</strong> · ' +
+    esc(pair.note) + '</p>' + (editable ? '' : '<small>Read only · ' +
+      (!state.canSelectVariants ? 'Restart Studio to enable saving' :
+        packet.channel ? 'Linked delivery' : 'Published') + '</small>') + '</section>';
+}
 function releasePreview(x, index) {
   const preview = packetPreview(x);
-  const extras = x.files.filter(f => /\.txt$/i.test(f.name) && !["post.txt","title.txt"].includes(f.name.toLowerCase()));
+  const post = x.post.trim();
+  const lead = post.split(/\r?\n/)[0];
+  const publicText = lead.length <= 140 && lead !== post
+    ? '<b>' + esc(lead) + '</b>' + esc(post.slice(lead.length)) : esc(post);
+  const extras = x.files.filter(f => /\.txt$/i.test(f.name) && !["post.txt","title.txt"].includes(f.name.toLowerCase()) && !(x.tags && f.name === "Tags.txt"));
   return '<section class="panel release-review"><div class="release-media">' +
     (preview || (x.kind === "Video" ? '<p class="muted">Video attachment pending.</p>' : '')) +
     '</div><div class="release-copy"><div class="flex"><strong>' + esc(x.platform + " · " + x.kind) +
-    '</strong>' + status(x.status) + '</div><h2>' + esc(x.title || x.platform) + '</h2>' +
+    '</strong>' + status(x.status) + '</div>' +
+    (x.title ? '<div class="flex post-title"><h2>' + esc(x.title) + '</h2>' +
+      btn("copytitle","Copy title","outline",index) + '</div>' : '') +
     (x.post ? '<div class="flex"><h3>Post copy</h3>' + btn("copy","Copy post","outline",index) +
-      '</div><div class="copy">' + esc(x.post) + '</div>' : '<p class="muted">Post copy pending.</p>') +
+      '</div><div class="copy public-copy">' + publicText + '</div>' : '<p class="muted">Post copy pending.</p>') +
+    (x.tags ? '<div class="flex"><h3>Tags</h3>' + btn("copytags","Copy tags","outline",index) +
+      '</div><div class="copy tags">' + esc(x.tags) + '</div>' : '') +
     extras.map(f => '<details class="copyfile" data-file="' + esc(f.url) + '"><summary>' +
       esc(f.name.replace(/\.txt$/i,"")) + '</summary><div class="copy" aria-live="polite"></div></details>').join("") +
+    variantPanel(x, index) + postingNotes(x.release) +
     '<details><summary>Release files</summary>' + fileList(x.files) + '</details>' +
-    Object.entries(x.release).map(([k,val]) => '<p><strong>' + esc(k.replace(/_/g," ")) + '</strong> ' + esc(val) + '</p>').join("") +
     btn("review","Add feedback","soft",x.channel || x.platform) +
     (x.channel ? "" : " " + btn("editstatus","Change status","outline",index)) + '</div></section>';
 }
@@ -427,7 +524,7 @@ async function showLibrary(target) {
       return (await result.json()).project;
     }));
     if (!target.isConnected) return;
-    const platforms = [...new Set(["YouTube","TikTok","Instagram","Bilibili","X","LinkedIn", ...projects.flatMap(p => p.packets.map(k => k.platform))])];
+    const platforms = [...new Set(["YouTube","TikTok","Instagram","Facebook","Bilibili","X","LinkedIn", ...projects.flatMap(p => p.packets.map(k => k.platform))])];
     const rows = projects.map(p => {
       const project = '<button class="libproject" data-act="project" data-val="' + esc(p.id) + '">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '') + '<strong>' + esc(p.title) + '</strong></button>';
       const cells = platforms.map(platform => {
@@ -672,6 +769,12 @@ document.addEventListener("click", async (e) => {
           esc(p.preview) +
           '"></video>',
       );
+    if (a === "compare") {
+      packetId = p.packets[Number(v)].id;
+      render();
+      home.querySelector('.ab-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
     if (a === "openpacket") {
       packetId = p.packets[Number(v)].id;
       view = "Platforms";
@@ -698,9 +801,59 @@ document.addEventListener("click", async (e) => {
         ),
       );
     }
-    if (a === "copy") {
-      await navigator.clipboard.writeText(p.packets[Number(v)].post);
-      flash("Post copy copied");
+    if (a === "abbrief") {
+      const packet = p.packets[Number(v)];
+      await navigator.clipboard.writeText("Use Creator Runbook for project " + p.id +
+        ", packet " + packet.id + " (" + packet.platform + "). " +
+        (packet.channel || packet.status === "Published" ? "Prepare a separate draft. " : "") +
+        "Follow references/cover-tests.md. Preserve the approved media and credits. " +
+        "Research the platform and topic, then prepare two distinct " +
+        (packet.kind === "Video" ? "covers with frame times and " : "") +
+        (packet.title ? "titles" : "opening lines") + ". Save both in Studio, explain the suggested lead, " +
+        "verify both previews and check the packet. Keep it private.");
+      return flash("Brief copied for your coding agent");
+    }
+    if (a === "abselect") {
+      const [idx, key] = v.split("-");
+      const packet = p.packets[Number(idx)];
+      b.disabled = true;
+      try {
+        await post("variant", {project:p.id, id:packet.id, choice:key, expected:packet.release.variants});
+        await load();
+        flash(packet.platform + " · " + key + " selected locally");
+      } finally {
+        b.disabled = false;
+      }
+      return;
+    }
+    if (a === "abcopy" || a === "abframe") {
+      const [idx, key] = v.split("-");
+      const packet = p.packets[Number(idx)];
+      if (a === "abcopy") {
+        await navigator.clipboard.writeText(variantCopy(packet, key));
+        flash((packet.release.variants.field === "title" ? "Title " : "Post ") + key + " copied");
+      } else {
+        if (view === "Overview") {
+          const video = packet.files.find(f => /\.(mp4|webm)$/i.test(f.name));
+          if (!video) return flash("Video unavailable");
+          modal(packet.platform + " · Frame " + key,
+            '<video controls playsinline preload="auto" src="' + esc(video.url) + '"></video>');
+          dlg.querySelector("video").currentTime = packet.release.variants[key].frame;
+          return;
+        }
+        const player = home.querySelector(".release-review video");
+        if (!player) return flash("Video unavailable");
+        player.pause();
+        player.currentTime = packet.release.variants[key].frame;
+        player.scrollIntoView({block:"center"});
+      }
+      return;
+    }
+    if (["copy","copytags","copytitle"].includes(a)) {
+      const packet = p.packets[Number(v)];
+      const field = {copy:"post",copytags:"tags",copytitle:"title"}[a];
+      await navigator.clipboard.writeText(packet[field].trim());
+      flash({post:"Post copied",tags:"Tags copied",title:"Title copied"}[field]);
     }
     if (a === "link") {
       await post("link", { project: current, job: Number(v) });
@@ -735,6 +888,10 @@ document.addEventListener("submit", async (e) => {
     b.disabled = false;
   }
 });
+home.addEventListener("load", ({target}) => {
+  if (target.matches(".ab-overview .ab-image img"))
+    target.classList.toggle("landscape", target.naturalWidth >= target.naturalHeight);
+}, true);
 document.addEventListener("change", (e) => {
   if (e.target.id === "filter") {
     filter = e.target.value;

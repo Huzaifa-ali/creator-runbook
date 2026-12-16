@@ -22,7 +22,7 @@ Container for every master: MP4, H.264, yuv420p, AAC-LC, 48 kHz, stereo, moov at
 | Instagram Feed | 4:5 or 1:1 | 1080×1350 or 1080×1080 | Recheck |
 | Instagram Stories | 9:16 | 1080×1920, about 60 seconds a card | Recheck |
 | TikTok | 9:16 | 1080×1920. In-app length and web-upload length differ. | Recheck [TikTok Support](https://support.tiktok.com/) |
-| Bilibili, long | 16:9 | 1920×1080 or 3840×2160. MP4. Creators are steered to a high average bitrate, AAC, and a file well under the account's size cap. | [Bilibili upload notes](https://www.bilibili.com/read/cv527957) are old on bitrate; recheck the creator center. Title length is short. Write the title and the description in Chinese. |
+| Bilibili, long | 16:9 | 1920×1080 or 3840×2160. MP4. Creators are steered to a high average bitrate, AAC, and a file well under the account's size cap. | Recheck the creator center for current limits. Use the selected language throughout and supply Tags.txt separately. |
 | Bilibili, vertical | 9:16 | 1080×1920, same file rules as the long upload | Recheck |
 | Douyin | 9:16 | 1080×1920. Chinese on screen and in the post. | Recheck |
 | Xiaohongshu | 9:16 video, 3:4 cover | 1080×1920, cover 1080×1440 | Recheck |

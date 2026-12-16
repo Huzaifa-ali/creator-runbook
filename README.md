@@ -6,7 +6,9 @@ For a source-led short, put the actual post or document on screen and move the c
 
 ## Browse the content library
 
-Each row is a project. Read across to see what goes on YouTube, TikTok, Instagram, Bilibili, X and LinkedIn. Select a project name to open its master. Select a platform entry to see the cut, slides or text prepared for that audience.
+Each row is a project. Select a project name to open its master, or a platform entry to see the cut, slides or text prepared for that audience.
+
+**One story, different releases.** A full production starts with [an edit pass](skills/creator-runbook/references/story-pass.md) and a [saved destination list](skills/creator-runbook/references/release-plan.md). The starter set covers YouTube, Instagram, TikTok, Facebook, LinkedIn, X and Bilibili. A creator can change that list or request one outlet. The dashboard shows which drafts still need copy. The agent checks the actual files for missing media, wrong framing, subtitle timing and repeated copy. Posting stays with the creator.
 
 ![Content library showing seven projects by platform. Making Yarmuk has a ready Instagram carousel, a ready LinkedIn text post and a Bilibili video on hold.](docs/images/content-library.png)
 
@@ -23,6 +25,10 @@ python skills/creator-runbook/scripts/dashboard.py --open
 ```
 
 Open **New project** to create the production folders. Follow a film from brief through delivery, play the current cut and open each platform’s copy and assets. Record what worked, what to improve and what to test next. The coding agent receives those notes when it claims the next assignment linked to the project. [Directory layout and queue handoff](skills/creator-runbook/references/studio.md)
+
+**Which frame would make you watch?** In **Overview → A/B choices**, pick a platform, preview the exact moment in the cut and try **Use B**. The selected thumbnail and title or opening line become that platform’s local draft. You can switch back, copy either option or save both images. [How to prepare and compare two options](skills/creator-runbook/references/cover-tests.md)
+
+![The Last Train demo compares a paper plane at the open door with the same plane riding on the roof.](docs/images/studio-choices.png)
 
 <details><summary>See the project overview and try the public walkthrough</summary>
 

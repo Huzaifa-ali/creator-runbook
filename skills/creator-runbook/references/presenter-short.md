@@ -23,3 +23,7 @@ Write one provocative question and one observable test. â€œDid AI kill editing?â
 5. Deliver the MP4, a clean transcript or SRT, and copy for the requested destination. Review the hook, the actual reveal frame, both face/voice joins and the CTA. The reusable public recipe can travel independently of the creator's private takes.
 
 **A worked edit.** Open on the creator giving a seven-word film brief. Show the new film through its reversal. Pull back to reveal its shot directions, then land on the skill that made the sequence possible. Return to the creator for the invitation.
+
+## When only the music changes
+
+Keep approved picture and voice timing locked. Recover clean speech and source audio from the session. Replace the old instrumental instead of stacking two scores. Pick a passage with a clear pulse on small speakers, dip it around decisive source sounds, then bring it back under the host's verdict. Check the opening and closing words and listen on a mono fold-down. Stream-copy the approved video with the new mix. Compare video stream hashes, timing and frame counts and check final audio peaks. Refresh the master, each affected packet, credits and archive together. Preserve the approved original privately.

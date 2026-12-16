@@ -2,6 +2,12 @@
 
 From the repository root, run `python skills/creator-runbook/scripts/dashboard.py --open`. An installed skill can run its own `scripts/dashboard.py` directly. The address defaults to `http://127.0.0.1:4177`. Use `--port` for another port and `--desk` for a specific production desk. Point the dashboard and `channels.py` at the same desk. The local dashboard requires Python 3.10+ and its standard library. Rendering a new video uses the dependencies in [production](production.md).
 
+## Compare release options
+
+In **Overview → A/B choices**, each platform shows its selected letter. Pick an account or cut, compare the covers and titles or opening lines, and preview a frame at its saved time. **Use A** and **Use B** save just that local release. **Open release** shows the complete post and files. The project cover and master remain unchanged. Record test results separately in Feedback.
+
+When a draft has no choices, **Copy brief for agent** prepares a project-specific request for the coding agent. Follow [cover and title choices](cover-tests.md) to create the files. Refresh Studio to see them. A new server process is needed after upgrading the Python scripts.
+
 ## Project layout
 
 The dashboard's **New project** action creates the following folders in the private desk. Get the exact path from **Files**.

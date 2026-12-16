@@ -1,10 +1,12 @@
 # Choose, package and test a post
 
+First open the [platform review](platform-review.md). The first visible line should make sense to someone who has never heard of the project. Replace a description of how the post was made with the specific decision or consequence. Check the current rules for every destination, including Facebook Reels when applicable.
+
 Start with one decision the audience can make after seeing the work. Name the account, its audience or niche, the proof you have, and the action the creator wants. Treat each account separately, even when two accounts use the same platform. Use the creator's recent comparable posts or supplied analytics when available. Cite the post or export and its observation window. With no history, mark the recommendation **untested**.
 
 ## Choose the destination
 
-For an open brief, recommend the strongest destination first. Give each additional destination a distinct reason, or defer it with a concrete reason. For named outlets, address each one. Match the format to the proof. A judgment someone can apply in their job may stand alone as text. A sequence they need to inspect at their own pace may work as slides. A change that depends on timing deserves motion. State which format you chose before requesting a render.
+For a strategy request, recommend the strongest destination first and explain any deferrals. For a full release, use the [saved release plan](release-plan.md) and account for every destination. For named outlets, address each one. Match the format to the proof. A judgment someone can apply in their job may stand alone as text. A sequence they need to inspect at their own pace may work as slides. A change that depends on timing deserves motion. State which format you chose before requesting a render.
 
 | Destination | A useful choice | Public fields for that choice |
 | --- | --- | --- |
@@ -13,7 +15,7 @@ For an open brief, recommend the strongest destination first. Give each addition
 | Instagram | A carousel for a sequence worth saving, a Reel for a reveal whose timing matters | Caption, ordered cards or Reel file, cover words, alt text for stills. Name a profile or Story link only when the destination is configured. Check any requested DM offer can be fulfilled. [Meta labeling guidance](https://about.fb.com/news/2024/02/labeling-ai-generated-images-on-facebook-instagram-and-threads/) |
 | TikTok | Video for a movement or performance, photos for a self-paced comparison, or text for an idea that stands alone | Write the caption or text screen, cover if applicable, and exact media order. Verify the account has the link surface named in the CTA. [TikTok post formats](https://support.tiktok.com/en/using-tiktok/creating-videos/making-a-post) |
 | YouTube | A long video for a sustained explanation, a Short for one self-contained moment, or a community post when the account supports it and a question or still is enough | For a video supply title, description, thumbnail or cover words, captions and credits. Measure long-video chapters on the actual export. Shorts description URLs are non-clickable. Use a confirmed profile link or an eligible related video, or give a searchable project name. [YouTube link placement](https://support.google.com/youtube/answer/13748639) |
-| Bilibili | A Chinese-language walkthrough for an audience that wants the method, with localized diagrams or captions | Write a native Chinese title, opening synopsis, project credits, tags where useful, cover and subtitle file as applicable. Check the current creator composer for link placement and declarations. Defer release if essential localization is missing. [Creator declaration](https://www.bilibili.com/opus/1106496554576904197) |
+| Bilibili | A walkthrough for an audience that wants the method | Match the creator's language across title, synopsis, credits, cover, subtitles and topic tags. Keep tags separate in Tags.txt. Check the current creator composer for link placement and declarations. [Creator declaration](https://www.bilibili.com/opus/1106496554576904197) |
 
 For another destination, inspect its current composer or official help before promising fields, links, runtime or features. For Douyin and Xiaohongshu, write Chinese copy for the specific audience. Check credits, music rights, applicable synthetic-media labels and mobile previews for the chosen surface. See [video masters](platforms.md) for the formats that need one.
 
@@ -32,6 +34,8 @@ Separate the creator's instructions from the words their audience will read. Giv
 Write the **actual public copy**. Supply a title only for a composer that asks for one. Use a description, caption, body, slide text, alt text and source credits where applicable. Match each CTA to a real action. Check that the destination opens and delivers what the copy promises. A local MP4 is uploadable media; a public watch URL exists only after it has been published. If a profile link has not been verified, use a self-contained alternative.
 
 ## Test the content
+
+Prepare the [cover and title comparison](cover-tests.md) in each packet. Keep changes to the opening of the actual film separate from a packaging test.
 
 **When the creator supplies a reference**, check the first spoken promise, the first visual evidence and the frame where the question resolves. Record the timestamps you actually inspected. A transcript supports observations about words; preview images support observations about composition. Use those notes to design one test with your own material. Public views alone cannot tell you which choice held viewers.
 

@@ -5,15 +5,24 @@ description: >
   creator shorts from a brief or supplied footage. Includes sourced scripts,
   worked shot plans and headless production for agents with limited context.
   Select and test channel-specific formats, write ready-to-paste posts, and
-  package text, images, documents, carousels or video.
+  package text, images, documents, carousels or video. Prepare A/B thumbnails,
+  titles and opening lines and save the creator's choices in Studio.
 license: MIT
 ---
 
 # Creator Runbook
 
+**Include [A/B covers and titles](references/cover-tests.md) with every new video release.** Deliver two finished thumbnail images and two direct titles per cut. Adapt the pair to each destination. Use two opening lines for a caption or text post with no title field. Compare them in Studio, recommend a lead, and run `python scripts/delivery.py check PROJECT --policy --variants`. Keep an approved edit intact for a packaging change. Respect a narrower commission.
+
+**Before writing a post or changing public copy**, follow the [platform policy and hook review](references/platform-review.md) for each destination. Recheck the current rules for that surface and topic. Lead with a concrete question, decision or consequence the viewer cares about. Keep the production process, targeting, posting instructions and checks private. Credit actual sources, verify every tagged account on that platform and retain required disclosures. Run `python scripts/delivery.py check PROJECT --policy` for planned releases with new copy. Resolve or report outstanding rights and upload steps. A file check cannot clear a post.
+
+**Start here.** Read the [one-story edit pass](references/story-pass.md) before scripting. Pick a specific question, show the proof and remove any beat that does the same job twice. Apply the last relevant feedback to a visible edit. Check the exported result with sound and muted.
+
+**A complete release includes the creator's destinations.** For an open video production or full release, follow [the release plan](references/release-plan.md). Run `python scripts/delivery.py plan PROJECT` before cutting. With no saved preferences this prepares YouTube, Instagram, TikTok, Facebook, LinkedIn, X and Bilibili. Make the actual native drafts and media. Run `python scripts/delivery.py check PROJECT` before handoff and report any gaps. A specific outlet, single queue job, revision of one cut, planning request or script-only task stays in scope. An existing full release keeps its saved plan. Never publish or schedule from this default.
+
 For a reaction about an animated scene, let the audience see the action before interpreting it. Hold the original movement and sound through the payoff. Replay a specific detail that changes the reading. Add a second creator only when the comparison answers the question. Follow the creator's saved pacing, framing and wardrobe preferences when selecting every excerpt, panel and cover.
 
-For a dashboard delivery, open **Platforms** with the final packet selected. Check the actual media and post for each commissioned destination, including alternate cuts, localized captions, stills and thread replies. Register other delivered cuts in the project and use the [studio handoff](references/studio.md) for links between skills.
+For a dashboard delivery, inspect **Overview → A/B choices** for each destination, then open **Platforms** with the final packet selected. Check the actual media and post, including alternate cuts, localized captions, stills and thread replies. Preserve an existing selection when refreshing a release. Apply a requested switch with **Use A** or **Use B**, or the [selection command](references/cover-tests.md#save-a-choice). Recheck the files and rebuild any requested archive from the current draft. Register other delivered cuts in the project and use the [studio handoff](references/studio.md) for links between skills.
 
 **Explaining a real claim from a post, demo, or document?** Use the [evidence-short recipe and playable shot](references/evidence-short.md). It shows how to tie a spoken word to the original pixels, reveal a qualification, and carry a creator's framing and mix into a new topic.
 
