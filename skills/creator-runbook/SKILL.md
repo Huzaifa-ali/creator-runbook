@@ -11,6 +11,8 @@ license: MIT
 
 # Creator Runbook
 
+**Include [A/B covers and titles](references/cover-tests.md) with every new video release.** Deliver two finished thumbnail images and two direct titles per cut. Adapt the pair to each destination. Use two opening lines for a caption or text post with no title field. Compare them in Studio, recommend a lead, and run `python scripts/delivery.py check PROJECT --policy --variants`. Keep an approved edit intact for a packaging change. Respect a narrower commission.
+
 **Before writing a post or changing public copy**, follow the [platform policy and hook review](references/platform-review.md) for each destination. Recheck the current rules for that surface and topic. Lead with a concrete question, decision or consequence the viewer cares about. Keep the production process, targeting, posting instructions and checks private. Credit actual sources, verify every tagged account on that platform and retain required disclosures. Run `python scripts/delivery.py check PROJECT --policy` for planned releases with new copy. Resolve or report outstanding rights and upload steps. A file check cannot clear a post.
 
 **Start here.** Read the [one-story edit pass](references/story-pass.md) before scripting. Pick a specific question, show the proof and remove any beat that does the same job twice. Apply the last relevant feedback to a visible edit. Check the exported result with sound and muted.

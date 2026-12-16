@@ -134,6 +134,44 @@ class ReleaseTests(unittest.TestCase):
         for msg in ("rights still pending", "date of the policy check", "guidance URL"):
             self.assertTrue(any(msg in x for x in problems))
 
+    def test_hook_choices_keep_the_selected_lead(self):
+        delivery.plan(self.root, self.key, ["linkedin"])
+        folder = self.packet("linkedin", post="What changed?\n\nA real example.")
+        pair = dict(field="hook", lead="A", note="Compare the promise.",
+                    A=dict(text="What changed?"), B=dict(text="Who decides?"))
+        def problems():
+            (folder / "release.json").write_text(json.dumps(dict(variants=pair)))
+            return self.check()
+        self.assertEqual(problems(), [])
+        pair["lead"] = "B"
+        self.assertTrue(any("selected public hook" in msg for msg in problems()))
+        pair["B"]["text"] = "What changed?"
+        self.assertIn("linkedin: A and B need different lines", problems())
+        pair["B"]["text"] = "Hook: placeholder"
+        self.assertTrue(any("production labels" in msg for msg in problems()))
+
+    def test_cover_choices_use_real_packet_files(self):
+        folder = self.packet("youtube", "Video")
+        (folder / "Video.mp4").write_bytes(b"film")
+        def check():
+            packet = self.state()["packets"][0]
+            return list(delivery.variant_issues(self.root, packet, required=True))
+        self.assertTrue(check())
+        pair = dict(field="title", lead="A", note="Use the frame picker.",
+                    A=dict(text="How it works", image="A.jpg", frame=1),
+                    B=dict(text="Who decides?", image="B.jpg", frame=4))
+        (folder / "release.json").write_text(json.dumps(dict(variants=pair)))
+        self.assertEqual(check(), ["missing cover A", "missing cover B"])
+        for name in ("A.jpg", "B.jpg"):
+            (folder / name).write_bytes(b"test")
+        stream = dict(codec_type="video", width=1080, height=1920, duration="3")
+        with patch.object(delivery, "probe", return_value=[stream]):
+            self.assertIn("identical A/B covers", check())
+            self.assertIn("B frame is outside the cut", check())
+            (folder / "B.jpg").write_bytes(b"different")
+            stream["duration"] = "5"
+            self.assertEqual(check(), [])
+
     def test_public_copy_fields_and_surfaces(self):
         p = dict(post="In this video, I show you how.\nHook: click the link below",
                  title="", platform="YouTube", kind="Video", release={"surface": "Shorts"})

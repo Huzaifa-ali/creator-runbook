@@ -401,7 +401,7 @@ function reviewLink(label, url) {
   return "";
 }
 function postingNotes(info) {
-  const {policy, surface, ...other} = info;
+  const {policy, surface, variants, ...other} = info;
   const extra = Object.entries(other).map(([key,val]) =>
     '<p><strong>' + esc(key.replace(/_/g," ")) + '</strong> ' + esc(val) + '</p>').join("");
   if (!policy || typeof policy !== "object") return extra;
@@ -415,6 +415,37 @@ function postingNotes(info) {
     '</small><dl>' + fields.filter(([,text]) => text).map(([label,text]) =>
       '<dt>' + label + '</dt><dd>' + esc(text) + '</dd>').join("") +
     '</dl>' + extra + '<div class="flex">' + sources.filter(Boolean).join("") + '</div></details>';
+}
+function variantCopy(packet, key) {
+  const pair = packet.release.variants;
+  const text = pair[key].text.trim();
+  if (pair.field === "title") return text;
+  return packet.post.trim().replace(/^[^\r\n]*/, () => text);
+}
+function variantPanel(packet, index) {
+  const pair = packet.release.variants;
+  if (!pair) return "";
+  if (!["A","B"].every(key => typeof pair[key]?.text === "string" && pair[key].text.trim()))
+    return '<p class="muted">A/B options incomplete. Check release.json.</p>';
+  const title = pair.field === "title";
+  const cards = ["A","B"].map(key => {
+    const v = pair[key];
+    const img = packet.files.find(f => f.relative === v.image && /\.(png|jpe?g|webp)$/i.test(f.name));
+    const src = img ? esc(img.url) : "";
+    const frame = Number.isFinite(v.frame) ? btn("abframe","Frame " + v.frame + "s","outline",index+"-"+key) : "";
+    return '<article class="ab-option"><div class="ab-label">' + key +
+      (pair.lead === key ? '<span>Suggested</span>' : '') + '</div>' +
+      (src ? '<a class="ab-image" href="' + src + '" target="_blank" rel="noopener"><img src="' +
+        src + '" alt="' + esc(v.alt || key + " cover") + '"></a>' : '') +
+      '<p>' + esc(v.text) + '</p><div class="ab-tools">' +
+      btn("abcopy", (title ? "Copy title " : "Copy post ") + key,"soft",index+"-"+key) +
+      (src ? '<a href="' + src + '" download="' + esc(img.name) + '">Save cover ' + key + '</a>' : '') +
+      frame + '</div></article>';
+  }).join("");
+  return '<section class="ab-panel"><h3>' + (title ? 'Covers and titles' :
+    packet.kind === "Video" ? 'Covers and opening lines' : 'Opening lines') +
+    ' · A/B</h3><div class="ab-options">' + cards + '</div><p class="muted">' +
+    esc(pair.note) + '</p></section>';
 }
 function releasePreview(x, index) {
   const preview = packetPreview(x);
@@ -435,7 +466,7 @@ function releasePreview(x, index) {
       '</div><div class="copy tags">' + esc(x.tags) + '</div>' : '') +
     extras.map(f => '<details class="copyfile" data-file="' + esc(f.url) + '"><summary>' +
       esc(f.name.replace(/\.txt$/i,"")) + '</summary><div class="copy" aria-live="polite"></div></details>').join("") +
-    postingNotes(x.release) +
+    variantPanel(x, index) + postingNotes(x.release) +
     '<details><summary>Release files</summary>' + fileList(x.files) + '</details>' +
     btn("review","Add feedback","soft",x.channel || x.platform) +
     (x.channel ? "" : " " + btn("editstatus","Change status","outline",index)) + '</div></section>';
@@ -736,6 +767,21 @@ document.addEventListener("click", async (e) => {
           "Save status",
         ),
       );
+    }
+    if (a === "abcopy" || a === "abframe") {
+      const [idx, key] = v.split("-");
+      const packet = p.packets[Number(idx)];
+      if (a === "abcopy") {
+        await navigator.clipboard.writeText(variantCopy(packet, key));
+        flash((packet.release.variants.field === "title" ? "Title " : "Post ") + key + " copied");
+      } else {
+        const player = home.querySelector(".release-review video");
+        if (!player) return flash("Video unavailable");
+        player.pause();
+        player.currentTime = packet.release.variants[key].frame;
+        player.scrollIntoView({block:"center"});
+      }
+      return;
     }
     if (["copy","copytags","copytitle"].includes(a)) {
       const packet = p.packets[Number(v)];

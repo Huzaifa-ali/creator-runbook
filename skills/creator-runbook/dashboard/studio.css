@@ -870,6 +870,20 @@ details summary {
 .release-copy .public-copy { overflow-wrap: anywhere; }
 .release-copy .public-copy b { color: var(--ink); font-weight: 650; }
 .release-copy .post-title button { white-space: nowrap; }
+.ab-panel { margin: 16px 0; }
+.ab-panel h3 { margin: 0 0 10px; }
+.ab-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.ab-option { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; }
+.ab-label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; font-weight: 700; }
+.ab-label span { background: var(--violet); color: var(--accent); font-size: .72rem; padding: 2px 7px; border-radius: 12px; }
+.ab-image { border-radius: 8px; overflow: hidden; background: #10191c; }
+.ab-image img { display: block; width: 100%; max-height: 280px; object-fit: contain; }
+.ab-option p { font-size: .94rem; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; margin: 10px 0 12px; }
+.ab-panel > p { font-size: .88rem; margin: 9px 0; }
+.ab-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: auto; }
+.ab-tools :is(button,a) { font-size: .82rem; }
+.ab-tools button { padding: 6px 10px; }
+.ab-tools a { color: var(--accent); }
 .posting-notes { background: #f6f5fb; border-radius: 10px; padding: 0 14px; margin: 14px 0 6px; overflow-wrap: anywhere; }
 .posting-notes summary { padding: 12px 0; font-weight: 600; }
 .posting-notes summary span { display: inline-block; background: #ffebc5; color: #774400; border-radius: 14px; padding: 2px 9px; margin-inline-start: 10px; font-size: .8rem; }

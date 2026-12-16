@@ -35,6 +35,8 @@ Write the **actual public copy**. Supply a title only for a composer that asks f
 
 ## Test the content
 
+Prepare the [cover and title comparison](cover-tests.md) in each packet. Keep changes to the opening of the actual film separate from a packaging test.
+
 **When the creator supplies a reference**, check the first spoken promise, the first visual evidence and the frame where the question resolves. Record the timestamps you actually inspected. A transcript supports observations about words; preview images support observations about composition. Use those notes to design one test with your own material. Public views alone cannot tell you which choice held viewers.
 
 For example, Knowledgia opens with a geographic question. Around 0:03 the narration names distance as the first explanation; the opening map narrows from Europe toward the region. Around 0:52 the narration turns to a second explanation, which gives the change of place a purpose. For a making-of film, test a wide-to-detail view of the finished work under the existing opening line. Keep the presenter, sound, title, cover and remaining edit fixed. [Reference Short](https://www.youtube.com/shorts/s19qzPgCex0)

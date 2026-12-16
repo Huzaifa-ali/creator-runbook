@@ -1,5 +1,6 @@
 """Plan private release packets, then verify the files actually shown in Studio."""
 import argparse
+import hashlib
 from datetime import date
 import json
 from pathlib import Path
@@ -248,7 +249,67 @@ def public_copy_issues(packet, require_policy=False):
             yield f"verify {handle} for this platform or credit by name"
 
 
-def check(root, project, packets, require_policy=False):
+def variant_issues(root, packet, required=False, require_policy=False):
+    pair = packet["release"].get("variants")
+    if pair is None and not required:
+        return
+    if not isinstance(pair, dict) or pair.get("field") not in ("title", "hook"):
+        yield "supply release.json variants with field title or hook"
+        return
+    if pair.get("lead") not in ("A", "B") or not str(pair.get("note") or "").strip():
+        yield "choose a lead and explain how to compare the options"
+    files = {f["relative"]: studio.inside(root, root / unquote(f["url"][7:]))
+             for f in packet["files"] if f["bytes"]}
+    lines, covers = set(), set()
+    existing_issues = set(public_copy_issues(packet, require_policy))
+    for key in ("A", "B"):
+        choice = pair.get(key)
+        if not isinstance(choice, dict) or not isinstance(choice.get("text"), str):
+            yield f"missing option {key}"
+            continue
+        line = choice["text"].strip()
+        if not line or len(line.splitlines()) != 1:
+            yield f"{key} needs one public line"
+        normalized = re.sub(r"[^\w]", "", line.casefold())
+        if normalized in lines:
+            yield "A and B need different lines"
+        lines.add(normalized)
+        title = pair["field"] == "title"
+        actual = packet["title"].strip() if title else packet["post"].strip().partition("\n")[0].strip()
+        if pair.get("lead") == key and actual != line:
+            yield f"{key} does not match the selected public {pair['field']}"
+        alternate = dict(packet)
+        if title:
+            alternate["title"] = line
+        else:
+            alternate["post"] = re.sub(r"^[^\r\n]*", lambda _: line, packet["post"].strip(), count=1)
+        for issue in public_copy_issues(alternate, require_policy):
+            if issue not in existing_issues:
+                yield f"{key}: {issue}"
+        if packet["kind"] != "Video":
+            continue
+        path = files.get(str(choice.get("image")))
+        if not path or path.suffix.lower() not in IMAGES:
+            yield f"missing cover {key}"
+            continue
+        try:
+            picture = next(x for x in probe(path) if x["codec_type"] == "video")
+            if picture["width"] < 1 or picture["height"] < 1:
+                raise ValueError
+            content = hashlib.sha256(path.read_bytes()).digest()
+            if content in covers:
+                yield "identical A/B covers"
+            covers.add(content)
+            if "frame" in choice:
+                video = next(f for f in files.values() if f.suffix.lower() in (".mp4", ".webm"))
+                stream = next(x for x in probe(video) if x["codec_type"] == "video")
+                if type(choice["frame"]) not in (float, int) or not 0 <= choice["frame"] < float(stream["duration"]):
+                    yield f"{key} frame is outside the cut"
+        except (ValueError, KeyError, StopIteration, OSError, subprocess.SubprocessError):
+            yield f"cannot verify {key} cover or frame"
+
+
+def check(root, project, packets, require_policy=False, require_variants=False):
     path = saved(root, project)
     if not path.exists():
         return ["Missing plan. Run plan first."]
@@ -263,6 +324,7 @@ def check(root, project, packets, require_policy=False):
             continue
         problems += [f"{key}: {issue}" for issue in inspect_packet(root, spec, p)]
         problems += [f"{key}: {issue}" for issue in public_copy_issues(p, require_policy)]
+        problems += [f"{key}: {issue}" for issue in variant_issues(root, p, require_variants, require_policy)]
         body = re.sub(r"(?<!\w)[@#]\S+|https?://\S+", "", p["post"])
         body = " ".join(body.casefold().split())
         if body:
@@ -281,6 +343,7 @@ def main():
     parser.add_argument("project")
     parser.add_argument("--only", nargs="+", help="Explicit destinations for a NEW plan")
     parser.add_argument("--policy", action="store_true", help="Require dated platform reviews for every packet")
+    parser.add_argument("--variants", action="store_true", help="Require A/B choices for each planned packet")
     args = parser.parse_args()
     root = args.desk.resolve()
     try:
@@ -291,7 +354,7 @@ def main():
             parser.error("check always uses the saved project plan")
         with closing(channels.connect(root)) as db:
             packets = studio.snapshot(db, root, args.project)["project"]["packets"]
-        issues = check(root, args.project, packets, require_policy=args.policy)
+        issues = check(root, args.project, packets, require_policy=args.policy, require_variants=args.variants)
         print("\n".join(issues) or "Packet checks passed. Review playback and copy before posting.")
         for p in packets:
             review = p["release"].get("policy")
