@@ -26,6 +26,10 @@ python skills/creator-runbook/scripts/dashboard.py --open
 
 Open **New project** to create the production folders. Follow a film from brief through delivery, play the current cut and open each platform’s copy and assets. Record what worked, what to improve and what to test next. The coding agent receives those notes when it claims the next assignment linked to the project. [Directory layout and queue handoff](skills/creator-runbook/references/studio.md)
 
+**Which frame would make you watch?** In **Overview → A/B choices**, pick a platform, preview the exact moment in the cut and try **Use B**. The selected thumbnail and title or opening line become that platform’s local draft. You can switch back, copy either option or save both images. [How to prepare and compare two options](skills/creator-runbook/references/cover-tests.md)
+
+![The Last Train demo compares a paper plane at the open door with the same plane riding on the roof.](docs/images/studio-choices.png)
+
 <details><summary>See the project overview and try the public walkthrough</summary>
 
 ![Creator Runbook's local studio showing the Last Train project, release mix, six-stage pipeline and platform packets](docs/images/studio-overview.png)

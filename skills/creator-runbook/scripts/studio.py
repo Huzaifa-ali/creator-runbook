@@ -214,7 +214,8 @@ def snapshot(db, root, project=None):
         FROM jobs j LEFT JOIN project_jobs p ON j.id=p.job ORDER BY j.id DESC""")
     ]
     base = dict(
-        projects=projects, stages=STAGES, jobs=jobs, desk=str(root), project=None
+        projects=projects, stages=STAGES, jobs=jobs, desk=str(root), project=None,
+        canSelectVariants=True,
     )
     if not projects:
         return base

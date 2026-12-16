@@ -172,6 +172,52 @@ class ReleaseTests(unittest.TestCase):
             stream["duration"] = "5"
             self.assertEqual(check(), [])
 
+    def test_select_cover_and_title_together_without_touching_other_files(self):
+        folder = self.packet("youtube", "Video")
+        other = self.packet("other")
+        (folder / "variants").mkdir()
+        pair = dict(field="title", lead="A", note="Show the gesture.",
+                    A=dict(text="How it works", image="variants/A.jpg"),
+                    B=dict(text="Who decides?", image="variants/B.jpg"))
+        path = folder / "release.json"
+        path.write_text(json.dumps(dict(variants=pair, surface="Shorts")))
+        for name, data in [("variants/A.jpg", b"first"), ("variants/B.jpg", b"second"),
+                           ("Cover.jpg", b"first"), ("Video.mp4", b"original")]:
+            (folder / name).write_bytes(data)
+        delivery.select_variant(self.root, self.key, "youtube", "B", pair)
+        self.assertEqual((folder / "Cover.jpg").read_bytes(), b"second")
+        self.assertEqual((folder / "title.txt").read_text().strip(), "Who decides?")
+        self.assertEqual(studio.object_at(folder / "platform.json")["title"], "Who decides?")
+        self.assertEqual(studio.object_at(path)["variants"]["suggested"], "A")
+        self.assertEqual(studio.object_at(path)["surface"], "Shorts")
+        self.assertEqual(studio.object_at(other / "platform.json")["title"], "How it works")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            delivery.select_variant(self.root, self.key, "youtube", "A", pair)
+        delivery.select_variant(self.root, self.key, "youtube", "A")
+        self.assertEqual((folder / "Cover.jpg").read_bytes(), b"first")
+        self.assertEqual((folder / "Video.mp4").read_bytes(), b"original")
+        (folder / "Cover.jpg").write_bytes(b"manual change")
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            delivery.select_variant(self.root, self.key, "youtube", "B")
+
+    def test_failed_update_restores_draft(self):
+        folder = self.packet("x")
+        path = folder / "post.txt"
+        before = path.read_bytes()
+        original = delivery.os.replace
+
+        def fail_last(src, dst):
+            if dst.name == "release.json":
+                raise PermissionError("locked")
+            original(src, dst)
+
+        with patch.object(delivery.os, "replace", side_effect=fail_last):
+            with self.assertRaises(PermissionError):
+                delivery.replace_files(folder, {path: b"changed", folder / "title.txt": b"new",
+                                                folder / "release.json": b"{}"})
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse((folder / "title.txt").exists())
+
     def test_public_copy_fields_and_surfaces(self):
         p = dict(post="In this video, I show you how.\nHook: click the link below",
                  title="", platform="YouTube", kind="Video", release={"surface": "Shorts"})

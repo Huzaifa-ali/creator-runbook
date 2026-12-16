@@ -5,7 +5,8 @@ description: >
   creator shorts from a brief or supplied footage. Includes sourced scripts,
   worked shot plans and headless production for agents with limited context.
   Select and test channel-specific formats, write ready-to-paste posts, and
-  package text, images, documents, carousels or video.
+  package text, images, documents, carousels or video. Prepare A/B thumbnails,
+  titles and opening lines and save the creator's choices in Studio.
 license: MIT
 ---
 
@@ -21,7 +22,7 @@ license: MIT
 
 For a reaction about an animated scene, let the audience see the action before interpreting it. Hold the original movement and sound through the payoff. Replay a specific detail that changes the reading. Add a second creator only when the comparison answers the question. Follow the creator's saved pacing, framing and wardrobe preferences when selecting every excerpt, panel and cover.
 
-For a dashboard delivery, open **Platforms** with the final packet selected. Check the actual media and post for each commissioned destination, including alternate cuts, localized captions, stills and thread replies. Register other delivered cuts in the project and use the [studio handoff](references/studio.md) for links between skills.
+For a dashboard delivery, inspect **Overview → A/B choices** for each destination, then open **Platforms** with the final packet selected. Check the actual media and post, including alternate cuts, localized captions, stills and thread replies. Preserve an existing selection when refreshing a release. Apply a requested switch with **Use A** or **Use B**, or the [selection command](references/cover-tests.md#save-a-choice). Recheck the files and rebuild any requested archive from the current draft. Register other delivered cuts in the project and use the [studio handoff](references/studio.md) for links between skills.
 
 **Explaining a real claim from a post, demo, or document?** Use the [evidence-short recipe and playable shot](references/evidence-short.md). It shows how to tie a spoken word to the original pixels, reveal a qualification, and carry a creator's framing and mix into a new topic.
 

@@ -71,6 +71,25 @@ def install(desk):
             )
             (packet / "post.txt").write_text(body, encoding="utf8")
         shutil.copyfile(assets / "contact.jpg", folder / "release/instagram/still.jpg")
+        video = folder / "release/youtube"
+        (video / "variants").mkdir()
+        shutil.copyfile(assets / "film.mp4", video / "Video.mp4")
+        shutil.copyfile(assets / "door.jpg", video / "Cover.jpg")
+        shutil.copyfile(assets / "door.jpg", video / "variants/Cover-A.jpg")
+        shutil.copyfile(assets / "roof.jpg", video / "variants/Cover-B.jpg")
+        pair = dict(
+            field="title", lead="A", suggested="A",
+            note="A leaves the landing a mystery. Ask which frame makes viewers want to see the next shot.",
+            A=dict(text=packets[0][3], image="variants/Cover-A.jpg", frame=4.2,
+                   alt="A paper plane dives past the lit train door."),
+            B=dict(text="How did a paper plane catch a train with the doors shut?",
+                   image="variants/Cover-B.jpg", frame=14.2,
+                   alt="The folded passenger rides on the roof of the last carriage."),
+        )
+        (video / "title.txt").write_text(pair["A"]["text"] + "\n", encoding="utf8")
+        (video / "release.json").write_text(
+            json.dumps(dict(surface="Shorts", variants=pair), indent=2), encoding="utf8"
+        )
         studio.add_review(
             db,
             key,

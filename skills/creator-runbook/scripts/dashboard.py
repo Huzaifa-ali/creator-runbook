@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import webbrowser
 
 import channels
+import delivery
 import studio
 
 UI = Path(__file__).resolve().parents[1] / "dashboard"
@@ -178,6 +179,11 @@ class Handler(BaseHTTPRequestHandler):
                         )
                     elif self.path == "/api/link":
                         studio.bind(db, key, int(data.get("job", 0)))
+                    elif self.path == "/api/variant":
+                        if not isinstance(data.get("expected"), dict):
+                            raise ValueError("Refresh the choices first.")
+                        delivery.select_variant(root, key, data.get("id"),
+                                                data.get("choice"), data["expected"])
                     elif self.path == "/api/status":
                         ident = studio.check_id(data.get("id"))
                         status = data.get("status")
