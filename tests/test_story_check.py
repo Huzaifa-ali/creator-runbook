@@ -30,3 +30,7 @@ class StoryTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 story_check.validate({**self.story, key: " "}, 50)
 
+    def test_select_declared_cues_only_and_keep_them_in_order(self):
+        self.story["seconds"]["other"] = 21
+        self.story["seconds"] = dict(reversed(list(self.story["seconds"].items())))
+        self.assertEqual(tuple(story_check.validate(self.story, 50)), story_check.CUES)
