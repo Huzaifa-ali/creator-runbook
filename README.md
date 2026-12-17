@@ -47,6 +47,8 @@ python skills/creator-runbook/scripts/dashboard.py --desk .scratch/studio-demo -
 
 ## Make the film
 
+**Can you read a page the camera never sees?** Build a [suspense-led reaction](skills/creator-runbook/references/suspense-reaction.md) around one real clue. Give viewers time to guess, explain the mechanism and return to the evidence for the reveal. Save the host’s recurring choices with a [portable format](skills/creator-runbook/examples/suspense-reaction.json) and check six frames from the final film.
+
 **Test a faceless news reaction.** Give the agent a headline and ask for a scored reaction short. It can capture the underlying release, direct the narrator in passages, mix the included instrumental, and compare the picture and sound cues to the final export. The same check works on a custom HTML render. [Reaction workflow and runnable examples](skills/creator-runbook/references/reaction-short.md)
 
 **See a photograph change the story.** The first Apollo 8 Earthrise frame was black and white. Watch the lunar horizon as the cut switches to the color exposure. [Play the 17-second film](https://raw.githubusercontent.com/maazbin/creator-runbook/main/examples/earthrise/film.mp4) · [Photographs, sources and edit notes](examples/earthrise/README.md) · [Use the same workflow on another subject](skills/creator-runbook/references/image-led-edit.md).

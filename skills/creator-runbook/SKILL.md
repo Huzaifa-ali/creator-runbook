@@ -12,6 +12,8 @@ license: MIT
 
 # Creator Runbook
 
+**For today's trending story or a returning technology creator**, resolve [series memory](references/series.md) first. Use the [suspense reaction](references/suspense-reaction.md) when the evidence supports a prediction and reveal, or the series selects it. Separate publication date from renewed interest. Put real evidence over the host immediately for a split-screen series, let one clue change the audience's guess, explain why, then show the result and its limits before giving the creator's decision. Save the actual cue times and run `python scripts/story_check.py PROJECT` on the finished suspense edit.
+
 **Include [A/B covers and titles](references/cover-tests.md) with every new video release.** Deliver two finished thumbnail images and two direct titles per cut. Adapt the pair to each destination. Use two opening lines for a caption or text post with no title field. Compare them in Studio, recommend a lead, and run `python scripts/delivery.py check PROJECT --policy --variants`. Keep an approved edit intact for a packaging change. Respect a narrower commission.
 
 **Before writing a post or changing public copy**, follow the [platform policy and hook review](references/platform-review.md) for each destination. Recheck the current rules for that surface and topic. Lead with a concrete question, decision or consequence the viewer cares about. Keep the production process, targeting, posting instructions and checks private. Credit actual sources, verify every tagged account on that platform and retain required disclosures. Run `python scripts/delivery.py check PROJECT --policy` for planned releases with new copy. Resolve or report outstanding rights and upload steps. A file check cannot clear a post.
