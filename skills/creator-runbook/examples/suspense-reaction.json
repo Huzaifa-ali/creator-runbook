@@ -1,0 +1,33 @@
+{
+  "recipe": "suspense-reaction",
+  "applies_to": "A creator-led vertical technology mystery",
+  "opening": "presenter-below-evidence",
+  "closing": "presenter-below-evidence",
+  "pivot": "Brief full-screen host on the line that changes the question.",
+  "frame": "1080x1920, 30 fps, evidence above row 960",
+  "speech": {
+    "post_speed": 1.25,
+    "direction": "Natural complete presenter lines. Apply the rate once to off-camera speech. Preserve source audio under the clue."
+  },
+  "score": "Cinematic pulse with restrained percussion. Duck around the evidence and reveal.",
+  "visual_language": {
+    "surface": "dark graphite with green undertone",
+    "paper": "#ece8d8",
+    "marker": "#ffd267",
+    "type": "Editorial serif, compact mono evidence labels, bold sans speech."
+  },
+  "story": [
+    "Prediction with proof above the host",
+    "Clue and first failure",
+    "One physical explanation",
+    "Source replay and reveal",
+    "Limitation, personal choice and open question"
+  ],
+  "avoid": [
+    "Full-screen host at the opening",
+    "Unrelated stock footage",
+    "Unverified reach",
+    "A second story",
+    "Spoilers in the cover"
+  ]
+}
